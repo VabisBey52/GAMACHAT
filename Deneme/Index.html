@@ -1,0 +1,715 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' https://code.jquery.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;">
+    <title>GamaChat - Fix Edition</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --primary-color: #0084ff;
+            --secondary-color: #e4e6eb;
+            --dark-panel: #2c3e50;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            width: 98%;
+            max-width: 1100px;
+            height: 90vh;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 380px;
+            text-align: center;
+        }
+
+            .modal-box input {
+                width: 100%;
+                padding: 12px;
+                margin: 10px 0;
+                border: 1px solid #ddd;
+                border-radius: 8px;
+                outline: none;
+            }
+
+            .modal-box button {
+                width: 100%;
+                padding: 12px;
+                background: var(--primary-color);
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+            }
+
+        .group-panel {
+            flex: 1.2;
+            background: var(--dark-panel);
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .group-panel h4 {
+                padding: 15px;
+                margin: 0;
+                background: rgba(0,0,0,0.2);
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+        .group-list {
+            list-style: none;
+            padding: 10px;
+            margin: 0;
+            overflow-y: auto;
+        }
+
+        .group-item {
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            transition: 0.2s;
+        }
+
+            .group-item:hover {
+                background: rgba(255,255,255,0.1);
+            }
+
+            .group-item.active {
+                background: var(--primary-color);
+                font-weight: bold;
+            }
+
+        .chat-main {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            border-left: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+        }
+
+        .chat-header {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+
+        .received {
+            background: var(--secondary-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .sent {
+            background: var(--primary-color);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: white;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+        }
+
+        .user-panel {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 10px;
+        }
+
+        #onlineUsers {
+            list-style: none;
+            padding: 0;
+            font-size: 0.85rem;
+        }
+
+            #onlineUsers li {
+                padding: 8px;
+                background: white;
+                margin-bottom: 5px;
+                border-radius: 5px;
+                border: 1px solid #eee;
+                display: flex;
+                align-items: center;
+            }
+
+                #onlineUsers li::before {
+                    content: "●";
+                    color: #2ecc71;
+                    margin-right: 8px;
+                }
+
+        .msg-time {
+            font-style: italic;
+            font-family: Arial, sans-serif;
+            user-select: none; /* Saatin kopyalanmasını engeller */
+        }
+
+        .sent .msg-time {
+            color: #e0e0e0; /* Kendi mesajlarımızda saat daha açık renk */
+        }
+
+        .received .msg-time {
+            color: #888; /* Gelen mesajlarda saat gri */
+        }
+
+        .chat-img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            margin-top: 5px;
+            cursor: zoom-in;
+            display: block;
+            border: 2px solid rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+            .chat-img:hover {
+                transform: scale(1.02);
+            }
+
+        .message-wrapper {
+            display: flex;
+            align-items: flex-end;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+
+            .message-wrapper.me {
+                flex-direction: row-reverse;
+            }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+        }
+
+        .message-box {
+            max-width: 70%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            position: relative;
+            background: #e4e6eb;
+        }
+
+        .me .message-box {
+            background: #0084ff;
+            color: white;
+        }
+
+        .seen-status {
+            transition: all 0.3s ease; /* Renk değişimi yumuşak olsun */
+            letter-spacing: -2px; /* Çift tikler birbirine daha yakın dursun */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginModal" class="modal-overlay" style="display: flex;">
+        <div class="modal-box">
+            <h3>GamaChat</h3>
+
+            <input type="file" id="profilePicInput" style="display:none" accept="image/*">
+            <div onclick="$('#profilePicInput').click()" style="cursor:pointer; margin-bottom:15px;">
+                <img id="profilePreview" src="https://ui-avatars.com/api/?name=?" style="width:80px; height:80px; border-radius:50%; border:2px solid #0084ff; object-fit: cover;">
+                <p style="font-size:12px; color:#666;">Resim Seçmek İçin Tıkla</p>
+            </div>
+
+            <input type="hidden" id="userAvatarBase64" value="">
+
+            <input type="text" id="nameInput" placeholder="Kullanıcı adınız...">
+            <button id="startBtn" onclick="saveUsername()">Sohbete Başla</button>
+        </div>
+    </div>
+
+    <div id="passwordModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 id="passModalTitle">Oda Şifresi</h3>
+            <input type="password" id="roomPassInput" placeholder="Şifre...">
+            <button onclick="confirmJoinGroup()">Giriş Yap</button>
+            <button onclick="$('.modal-overlay').hide()" style="background:#e74c3c; margin-top:5px;">İptal</button>
+        </div>
+    </div>
+
+    <div id="createRoomModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>Yeni Sohbet Odası</h3>
+            <input type="text" id="newRoomName" placeholder="Oda adı...">
+            <input type="password" id="newRoomPass" placeholder="Şifre (İsteğe bağlı)">
+            <button onclick="submitCreateRoom()">Odayı Oluştur</button>
+            <button onclick="$('#createRoomModal').hide()" style="background:#e74c3c; margin-top:5px;">İptal</button>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="main-wrapper">
+            <div class="group-panel">
+                <h4>Odalar <button style="background:#1abc9c; border:none; color:white; border-radius:4px; padding:2px 8px; cursor:pointer;" onclick="$('#createRoomModal').css('display','flex')">+</button></h4>
+                <div class="group-list" id="groupList">
+                    <div class="group-item active" onclick="prepareJoin('Genel')"># Genel Sohbet</div>
+                </div>
+            </div>
+            <div class="chat-main">
+                <div class="chat-header"><span id="currentGroupTitle">Oda: Genel Sohbet</span></div>
+                <div class="chat-messages" id="messageArea"></div>
+                <div class="chat-input-area">
+                    <input type="hidden" id="userInput">
+                    <input type="file" id="imageInput" style="display:none" accept="image/*">
+                    <button onclick="$('#imageInput').click()" style="background:none; border:none; font-size:24px; cursor:pointer;">🖼️</button>
+                    <button id="emojiBtn" style="background:none; border:none; font-size:24px; cursor:pointer;">😊</button>
+                    <div id="replyContainer" style="display:none; background: #eee; padding: 10px; border-left: 4px solid var(--primary-color); position: relative; border-radius: 8px 8px 0 0;">
+                        <div style="font-size: 0.75rem; font-weight: bold; color: var(--primary-color);" id="replyUser"></div>
+                        <div style="font-size: 0.85rem; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="replyText"></div>
+                        <span onclick="cancelReply()" style="position: absolute; right: 10px; top: 5px; cursor: pointer; font-weight: bold;">&times;</span>
+                        <input type="hidden" id="replyId">
+                    </div>
+
+                    <div id="contextMenu" style="display:none; position: absolute; z-index: 2000; background: white; border: 1px solid #ddd; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); padding: 5px 0; width: 120px;">
+                        <div onclick="initiateReply()" style="padding: 8px 15px; cursor: pointer; font-size: 0.9rem; hover: background: #f0f0f0;">↩ Yanıtla</div>
+                    </div>
+                    <input type="text" id="messageInput" placeholder="Bir mesaj yazın...">
+                    <div id="typingStatus" style="height: 20px; color: #888; font-size: 0.8rem; font-style: italic; padding-left: 15px;"></div>
+                    <button onclick="handleSend()" style="background:var(--primary-color); color:white; border:none; padding:10px 20px; border-radius:20px; cursor:pointer; font-weight:bold;">Gönder</button>
+                </div>
+            </div>
+            <div class="user-panel"><h4>Aktif Kişiler</h4><ul id="onlineUsers"></ul></div>
+        </div>
+    </div>
+
+    <script src="/Scripts/jquery-3.7.0.min.js"></script>
+    <script src="/Scripts/jquery.signalR-2.4.3.min.js"></script>
+    <script src="/signalr/hubs"></script>
+
+    <script>
+        var currentGroup = "Genel";
+        var selectedGroupToJoin = "";
+        var chat = $.connection.chatHub;
+        var isConnected = false;
+        var picker;
+
+        function stringToColor(str) {
+            var hash = 0;
+            for (var i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            var color = '#';
+            for (var i = 0; i < 3; i++) {
+                var value = (hash >> (i * 8)) & 0xFF;
+                color += ('00' + Math.min(value, 200).toString(16)).substr(-2);
+            }
+            return color;
+        }
+
+        $(function () {
+            // --- 1. YAZIYOR BİLGİSİ ---
+            chat.client.isTyping = function (user) {
+                var status = $('#typingStatus');
+                status.text(user + " yazıyor...");
+                clearTimeout(window.typingTimer);
+                window.typingTimer = setTimeout(function () {
+                    status.text("");
+                }, 3000);
+            };
+
+            // --- 2. PROFİL RESMİ SEÇİMİ ---
+            $('#profilePicInput').on('change', function (e) {
+                var file = e.target.files[0];
+                if (file && file.size > 1024 * 1024) {
+                    alert("Profil resmi 1MB'dan küçük olmalıdır!");
+                    return;
+                }
+                var reader = new FileReader();
+                reader.onload = function (f) {
+                    $('#profilePreview').attr('src', f.target.result);
+                    $('#userAvatarBase64').val(f.target.result);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // --- 3. YAZIYOR SİNYALİ GÖNDERME ---
+            var lastTypingTime = 0;
+            $('#messageInput').on('input', function () {
+                var now = new Date().getTime();
+                if (now - lastTypingTime > 2000) {
+                    chat.server.sendTyping(currentGroup, $('#userInput').val());
+                    lastTypingTime = now;
+                }
+            });
+
+            chat.client.onMessageSeen = function (user) {
+                // Çift tik ve Koyu Yeşil (WhatsApp Yeşili tonu)
+                $('.message-wrapper.me .seen-status')
+                    .html('&#10004;&#10004;')
+                    .css('color', '#128C7E'); // Koyu yeşil tonu
+            };
+
+            // --- 4. MESAJI EKRANA BASMA ---
+            chat.client.receiveMessage = function (user, message, groupName, time, avatar) {
+                console.log("Mesaj geldi, içerik kontrol ediliyor...");
+
+                if (groupName !== currentGroup && user !== "Sistem") return;
+
+                var area = $('#messageArea');
+                var myName = $('#userInput').val();
+                var isMe = (user === myName);
+
+                // Avatar Ayarı
+                var avatarUrl = (avatar && avatar.length > 100) ? avatar : "https://ui-avatars.com/api/?name=" + user;
+
+                // --- İÇERİK KONTROLÜ (YANIT VE RESİM) ---
+                var contentHtml = "";
+
+                // A. Yanıt Kontrolü
+                if (message && message.toString().startsWith(">>")) {
+                    var parts = message.split("\n");
+                    var replyPart = parts[0]; // >> Kullanıcı: Mesaj
+                    var actualMsg = parts.slice(1).join("\n"); // Asıl mesaj içeriği
+
+                    contentHtml = '<div style="background: rgba(0,0,0,0.1); padding: 5px; border-left: 3px solid #ccc; font-size: 0.8rem; margin-bottom: 5px; border-radius: 4px; color: inherit;">' +
+                        replyPart + '</div>' +
+                        '<span class="text-content">' + actualMsg + '</span>';
+                }
+                // B. Resim Kontrolü
+                else if (message && message.toString().substring(0, 4) === "IMG:") {
+                    var imgSource = message.toString().replace("IMG:", "");
+                    contentHtml = '<img src="' + imgSource + '" class="chat-img" style="max-width:100%; border-radius:10px; cursor:pointer; display:block;" onclick="window.open(this.src)">';
+                }
+                // C. Normal Mesaj
+                else {
+                    contentHtml = '<span class="text-content">' + (message || "") + '</span>';
+                }
+
+                // Tik İşareti (Sadece benim mesajlarımda görünsün)
+                var seenHtml = isMe ? '<span class="seen-status" style="font-size:11px; margin-left:5px; color: rgba(255,255,255,0.6); font-weight:bold;">&#10004;</span>' : '';
+
+                // TEK BİR HTML YAPISI
+                var html =
+                    '<div class="message-wrapper ' + (isMe ? 'me' : 'other') + '" style="display: flex; align-items: flex-end; margin-bottom: 15px; gap: 10px; flex-direction: ' + (isMe ? 'row-reverse' : 'row') + ';">' +
+                    '<img src="' + avatarUrl + '" class="avatar" style="width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; border: 1px solid #ddd;">' +
+                    '<div class="message-box" style="max-width: 70%; padding: 8px 12px; border-radius: 15px; background: ' + (isMe ? '#0084ff' : '#ffffff') + '; color: ' + (isMe ? 'white' : '#333') + '; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">' +
+                    '<div style="font-size: 0.75rem; font-weight: bold; margin-bottom: 3px; opacity: 0.8;">' + user + '</div>' +
+                    '<div>' + contentHtml + '</div>' +
+                    '<div style="display:flex; justify-content:flex-end; align-items:center; font-size: 0.65rem; margin-top: 4px; opacity: 0.7;">' +
+                    '<span class="msg-time">' + (time || "") + '</span>' + seenHtml +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+
+                // Mesajı ekle
+                area.append(html);
+
+                // Kaydırma
+                area.scrollTop(area.prop("scrollHeight"));
+
+                // Eğer mesaj başkasından geldiyse "Görüldü" sinyali gönder
+                if (!isMe && user !== "Sistem") {
+                    chat.server.messageSeen(currentGroup, myName);
+                }
+
+                // Resim varsa yüklendiğinde tekrar kaydır
+                if (message && message.toString().substring(0, 4) === "IMG:") {
+                    area.find('img').last().on('load', function () {
+                        area.scrollTop(area.prop("scrollHeight"));
+                    });
+                }
+            };
+
+            chat.client.updateUserList = function (users) {
+                var $list = $('#onlineUsers'); $list.empty();
+                $.each(users, function (i, u) { $list.append('<li>' + u + '</li>'); });
+            };
+
+            chat.client.getRooms = function (rooms) {
+                $('#groupList').empty();
+
+                // Genel Sohbet için toplam sayı (Örnek: Tüm kullanıcılar içinden 'Genel' grubunda olanlar)
+                var generalCount = rooms.find(r => r.Name === "Genel")?.Count || 0;
+
+                $('#groupList').append('<div class="group-item active" onclick="prepareJoin(\'Genel\')"># Genel Sohbet <small>(' + generalCount + ')</small></div>');
+
+                if (rooms) {
+                    $.each(rooms, function (i, r) {
+                        if (r.Name !== "Genel") {
+                            $('#groupList').append(
+                                '<div class="group-item" onclick="prepareJoin(\'' + r.Name + '\')"># ' +
+                                r.Name + ' <small>(' + r.Count + ')</small></div>'
+                            );
+                        }
+                    });
+                }
+            };
+
+            chat.client.onGroupCreated = function (name) {
+                var exists = false;
+                $('.group-item').each(function () { if ($(this).text().indexOf(name) !== -1) exists = true; });
+                if (!exists) $('#groupList').append('<div class="group-item" onclick="prepareJoin(\'' + name + '\')"># ' + name + '</div>');
+            };
+
+            chat.client.onJoinSuccess = function (name) {
+                currentGroup = name;
+                $('#currentGroupTitle').text("Oda: " + name);
+                $('#messageArea').empty();
+                $('.group-item').removeClass('active');
+                $('.group-item').each(function () {
+                    if ($(this).text().trim().indexOf(name) !== -1) $(this).addClass('active');
+                });
+                $('.modal-overlay').hide();
+            };
+
+            chat.client.onJoinError = function (err) { alert("Hata: " + err); };
+
+            // --- 5. BAĞLANTIYI BAŞLAT ---
+            $.connection.hub.start().done(function () {
+                isConnected = true;
+                console.log("Bağlantı başarılı.");
+                $('#startBtn').text("Sohbete Başla");
+                chat.server.loadRooms();
+                initEmojiPicker();
+            }).fail(function (e) { console.error("Bağlantı hatası:", e); });
+
+            // --- 6. RESİM SEÇEREK GÖNDERME ---
+            $('#imageInput').on('change', function (e) {
+                var file = e.target.files[0];
+                if (!file) return;
+
+                // Boyut kontrolü (Sınırı biraz artırdık çünkü sıkıştırmıyoruz)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert("Resim 5MB'dan büyük olamaz!");
+                    return;
+                }
+
+                var reader = new FileReader();
+                reader.onload = function (f) {
+                    if (isConnected) {
+                        var avatar = $('#userAvatarBase64').val();
+                        // Resmi hiç ellemeden doğrudan gönderiyoruz (Şeffaflık korunur)
+                        chat.server.sendMessageToGroup(currentGroup, $('#userInput').val(), "IMG:" + f.target.result, avatar);
+                    }
+                };
+                reader.readAsDataURL(file);
+                $(this).val('');
+            });
+
+            function initEmojiPicker() {
+                try {
+                    var pickerElement = document.querySelector('#emojiBtn');
+                    var inputElement = document.querySelector('#messageInput');
+                    var lib = window.picmoPopup || (window.picmo ? window.picmo : null);
+                    if (lib && typeof lib.createPopup === 'function') {
+                        picker = lib.createPopup({}, { referenceElement: pickerElement, triggerElement: pickerElement });
+                        picker.addEventListener('emoji', function (selection) {
+                            inputElement.value += selection.emoji;
+                            inputElement.focus();
+                        });
+                        pickerElement.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            picker.toggle();
+                        });
+                    }
+                } catch (err) { console.log("Emoji hatası:", err); }
+            }
+        });
+
+        // --- 7. GLOBAL FONKSİYONLAR ---
+        function saveUsername() {
+            if (!isConnected) {
+                alert("Sunucuya henüz bağlanılamadı, lütfen bekleyin...");
+                return;
+            }
+
+            var name = $('#nameInput').val().trim();
+            var avatar = $('#userAvatarBase64').val(); // Seçilen resmi al
+
+            if (name) {
+                $('#userInput').val(name);
+                $('#startBtn').text("Giriş yapılıyor...");
+
+                // SUNUCUYA 4 PARAMETRE GÖNDERİYORUZ
+                // 1: Oda adı, 2: Kullanıcı adı, 3: Şifre (boş), 4: Profil Resmi
+                chat.server.joinGroup("Genel", name, "", avatar);
+            } else {
+                alert("Lütfen bir kullanıcı adı girin!");
+            }
+        }
+
+        function submitCreateRoom() {
+            var name = $('#newRoomName').val().trim();
+            var pass = $('#newRoomPass').val().trim();
+            if (name && isConnected) {
+                chat.server.createPrivateGroup(name, pass);
+                $('#createRoomModal').hide();
+                $('#newRoomName').val(''); $('#newRoomPass').val('');
+            }
+        }
+
+        var selectedMsgForReply = null;
+        var selectedUserForReply = null;
+
+        // 1. Sağ tık menüsünü mesajlara bağla (Delegation)
+        $(document).on('contextmenu', '.message-box', function (e) {
+            e.preventDefault();
+            selectedMsgForReply = $(this).find('.text-content').text() || "[Resim]";
+            selectedUserForReply = $(this).find('strong').text();
+
+            $('#contextMenu').css({
+                top: e.pageY + "px",
+                left: e.pageX + "px"
+            }).fadeIn(200);
+        });
+
+        // 2. Menü dışına tıklayınca kapat
+        $(document).click(function () {
+            $('#contextMenu').hide();
+        });
+
+        // 3. Yanıtlamayı başlat
+        function initiateReply() {
+            $('#replyUser').text(selectedUserForReply);
+            $('#replyText').text(selectedMsgForReply);
+            $('#replyContainer').show();
+            $('#messageInput').focus();
+            $('#contextMenu').hide();
+        }
+
+        function cancelReply() {
+            $('#replyContainer').hide();
+            selectedMsgForReply = null;
+            selectedUserForReply = null;
+        }
+
+        function handleSend() {
+            var msg = $('#messageInput').val().trim();
+            // Sadece mesaj kutusundaki metni değil, profil resmini de o anki kullanıcıdan almalıyız
+            var avatar = $('#userAvatarBase64').val();
+
+            if (!msg) return;
+
+            // Eğer yanıt veriliyorsa mesajın başına alıntıyı ekle
+            if ($('#replyContainer').is(':visible')) {
+                msg = ">> " + selectedUserForReply + ": " + selectedMsgForReply + "\n" + msg;
+                cancelReply(); // Gönderdikten sonra yanıt kutusunu kapat
+            }
+
+            if (isConnected) {
+                chat.server.sendMessageToGroup(currentGroup, $('#userInput').val(), msg, avatar);
+                $('#messageInput').val('').focus();
+            }
+        }
+
+        function prepareJoin(n) {
+            if (!isConnected) return;
+            if (n === currentGroup) return;
+            selectedGroupToJoin = n;
+
+            var avatar = $('#userAvatarBase64').val();
+
+            if (n === "Genel") {
+                chat.server.joinGroup("Genel", $('#userInput').val(), "", avatar);
+            } else {
+                $('#passModalTitle').text(n + " Şifresi");
+                $('#passwordModal').css('display', 'flex');
+                $('#roomPassInput').val('').focus();
+            }
+        }
+
+        function confirmJoinGroup() {
+            var pass = $('#roomPassInput').val();
+            var avatar = $('#userAvatarBase64').val();
+            chat.server.joinGroup(selectedGroupToJoin, $('#userInput').val(), pass, avatar);
+        }
+
+        $(document).keypress(function (e) {
+            if (e.which == 13) {
+                if ($('#loginModal').is(':visible')) saveUsername();
+                else if ($('#createRoomModal').is(':visible')) submitCreateRoom();
+                else if ($('#passwordModal').is(':visible')) confirmJoinGroup();
+                else handleSend();
+            }
+        });
+    </script>
+</body>
+</html>
